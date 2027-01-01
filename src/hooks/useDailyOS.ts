@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, authFetch, logOut, signInWithGoogle } from '../lib/firebase';
+import {
+  auth,
+  authFetch,
+  createEmailAccount,
+  logOut,
+  resetEmailPassword,
+  signInWithEmail,
+  signInWithGoogle,
+} from '../lib/firebase';
 import { buildSeedWorkspace } from '../data/seedData';
 import type {
   JobApplicationItem,
@@ -13,6 +21,35 @@ import type {
 import { getLocalDateString, parseQuickCapture } from '../utils/dailyos';
 
 export type AuthMode = 'checking' | 'signed_out' | 'demo' | 'authenticated';
+export type EmailAuthAction = 'sign-in' | 'sign-up';
+
+function getAuthErrorMessage(error: unknown): string {
+  const code = typeof error === 'object' && error !== null && 'code' in error
+    ? String(error.code)
+    : '';
+
+  switch (code) {
+    case 'auth/invalid-email':
+      return 'Enter a valid email address.';
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'Email or password is incorrect.';
+    case 'auth/email-already-in-use':
+      return 'An account already uses this email. Sign in instead.';
+    case 'auth/weak-password':
+      return 'Choose a stronger password with at least 6 characters.';
+    case 'auth/operation-not-allowed':
+      return 'Email and password sign-in is disabled in Firebase Authentication.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Wait a bit, then try again.';
+    case 'auth/network-request-failed':
+      return 'Could not reach Firebase. Check your connection and try again.';
+    default:
+      return 'Authentication failed. Please try again.';
+  }
+}
 
 function nextId(items: Array<{ id: number }>): number {
   return items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
@@ -84,6 +121,32 @@ export function useDailyOS() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Google sign-in was cancelled.';
       setError(message);
+    }
+  }, []);
+
+  const handleEmailAuth = useCallback(async (email: string, password: string, action: EmailAuthAction) => {
+    setError(null);
+    try {
+      if (action === 'sign-up') {
+        await createEmailAccount(email.trim(), password);
+      } else {
+        await signInWithEmail(email.trim(), password);
+      }
+      return true;
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
+      return false;
+    }
+  }, []);
+
+  const handlePasswordReset = useCallback(async (email: string) => {
+    setError(null);
+    try {
+      await resetEmailPassword(email.trim());
+      return true;
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
+      return false;
     }
   }, []);
 
@@ -985,6 +1048,8 @@ export function useDailyOS() {
     setError,
     enterDemo,
     handleSignIn,
+    handleEmailAuth,
+    handlePasswordReset,
     handleSignOut,
     createTask,
     updateTask,

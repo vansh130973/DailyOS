@@ -79,6 +79,8 @@ export default function App() {
     return (
       <AuthGate
         onSignIn={() => void os.handleSignIn()}
+        onEmailAuth={os.handleEmailAuth}
+        onPasswordReset={os.handlePasswordReset}
         onExploreDemo={os.enterDemo}
         error={os.error}
       />
