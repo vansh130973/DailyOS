@@ -1,0 +1,6 @@
+{
+  "name": "DailyOS",
+  "description": "A unified personal operating system for tasks, habits, schedule, reminders, expenses, learning, projects, fitness, career, and an approval-gated AI assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

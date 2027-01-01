@@ -1,0 +1,2115 @@
+DAILYOS  /  PRODUCT & TECHNICAL BLUEPRINT
+
+DAILYOS
+
+Personal AI Assistant
+
+Full Product Requirements, System Architecture, Data Design and Delivery Plan
+
+PRODUCT DEFINITION
+
+A private personal operating system that unifies daily planning, fitness and diet tracking, career management, email, expenses, learning and projects through one AI assistant. Access is provided through a web dashboard and a mobile app. Telegram is explicitly out of scope.
+
+Document type: Product and technical blueprint
+
+Version: 1.0
+
+Status: Initial implementation blueprint
+
+Prepared: 31 December 2026
+
+Product name: DailyOS
+
+
+CONFIDENTIAL PROJECT BLUEPRINT  •  
+
+DAILYOS  /  PRODUCT & TECHNICAL BLUEPRINT
+
+Document map
+
+This blueprint is intended to be the single source of truth for product scope and the first implementation. It is organized so a developer can move from decisions to code without inventing missing product rules.
+
+Section
+
+What it defines
+
+1. Executive summary
+
+Product goal, users, boundaries and success outcomes
+
+2. Product scope
+
+Platforms, modules and explicit exclusions
+
+3. User experience
+
+Navigation, key journeys and cross-platform behavior
+
+4. Functional requirements
+
+Detailed capabilities for each module
+
+5. Automation design
+
+Triggers, conditions, actions, approval and execution
+
+6. Technical architecture
+
+Application layers, runtime components and request flows
+
+7. Repository structure
+
+Monorepo layout and ownership boundaries
+
+8. Data architecture
+
+Core entities, relationships and data rules
+
+9. API contract
+
+Route groups, request conventions and examples
+
+10. AI architecture
+
+Tool registry, policy, memory and evaluation
+
+11. Integrations
+
+Gmail, GitHub, job sources, notifications and Forma Fitness
+
+12. Security and privacy
+
+Authentication, permissions, secrets, retention and audit
+
+13. Deployment and operations
+
+Environments, hosting, backups and monitoring
+
+14. Testing and acceptance
+
+Test plan and release gates
+
+15. Delivery roadmap
+
+Phases, milestones, dependencies and definition of done
+
+16. Risks and decisions
+
+Known risks, mitigations and open implementation decisions
+
+17. Build handoff
+
+Initial backlog and first vertical slice
+
+SCOPE LOCK
+
+The approved platform scope is Web + Mobile. No Telegram bot, Telegram webhook, Telegram account linking or Telegram-specific workflow is part of this project.
+
+
+CONFIDENTIAL PROJECT BLUEPRINT  •  
+
+DAILYOS  /  PRODUCT & TECHNICAL BLUEPRINT
+
+1. Executive summary
+
+DailyOS is a personal AI assistant that brings everyday information and recurring workflows into one coherent system. It should reduce context switching, make important tasks visible, capture information quickly and turn records into useful daily and weekly guidance.
+
+The product consists of a Next.js web dashboard and an Expo mobile application backed by one TypeScript API, one PostgreSQL database, an AI orchestration layer and background workers. All interfaces call the same business services. The AI may propose or invoke approved application tools, but the backend remains the authority for validation, permissions and data writes.
+
+Product outcomes
+
+Capture tasks, expenses, study sessions, meals and project updates in natural language.
+
+See a reliable daily plan that combines priorities, reminders and scheduled activities.
+
+Keep career opportunities and applications organized with follow-up dates.
+
+Summarize important email and prepare drafts without sending anything automatically.
+
+Track fitness, learning, spending and project progress over time.
+
+Run scheduled automations with visible execution history and safe retry behavior.
+
+Primary design principles
+
+Principle
+
+Implementation meaning
+
+One source of truth
+
+All interfaces use the same API and PostgreSQL records.
+
+AI assists, backend decides
+
+AI produces structured tool requests; services validate and authorize.
+
+Human approval for consequential actions
+
+Email sending, job submission and destructive actions require explicit approval.
+
+Modular, not fragmented
+
+Use one deployable backend organized by feature domains; separate workers for async processing.
+
+Useful before clever
+
+Ship dependable capture, planning and reminders before advanced agent behavior.
+
+Portable integrations
+
+Wrap external providers behind adapters so providers can be replaced.
+
+Non-goals for the first release
+
+A multi-tenant SaaS product with billing and organization administration.
+
+A general-purpose autonomous agent with unrestricted browser, shell or database access.
+
+Automatic sending of emails or automatic job applications.
+
+Direct bank-account connectivity or payment execution.
+
+Microservices, Kubernetes or a complex visual workflow programming language.
+
+2. Product scope and platform boundaries
+
+Supported interfaces
+
+Interface
+
+Primary responsibility
+
+Must include
+
+Web dashboard
+
+Detailed management and configuration
+
+Overview, module pages, reports, automation builder, settings, approvals and history
+
+Mobile app
+
+Fast daily interaction
+
+Home, AI chat, quick capture, task actions, fitness logging, notifications and offline queue
+
+Functional modules
+
+Module
+
+Core records
+
+Key output
+
+AI assistant
+
+Conversations, messages, tool runs, user preferences
+
+Natural-language command execution and summaries
+
+Daily planner
+
+Tasks, subtasks, habits, reminders, calendar blocks
+
+Daily agenda and overdue/future task views
+
+Fitness and diet
+
+Food items, meals, workouts, measurements
+
+Nutrition and activity trends
+
+Career
+
+Job opportunities, applications, follow-ups
+
+Job pipeline and next actions
+
+Email
+
+Connected accounts, sync state, summaries, drafts
+
+Important inbox digest and draft queue
+
+Expenses
+
+Transactions, categories, budgets, recurring items
+
+Daily/monthly spending summaries
+
+Learning
+
+Goals, topics, resources, study sessions
+
+Study time, skill progress and consistency
+
+Projects
+
+Projects, tasks, notes, milestones, issues
+
+Kanban, deadlines and project health
+
+Automation
+
+Rules, runs, approvals, delivery events
+
+Scheduled actions and run history
+
+Out of scope
+
+Telegram bot and all Telegram API/webhook features.
+
+Public social network features or shared public profiles.
+
+Bank transfers, payment initiation, investment trading or financial advice.
+
+Automatic application submission to job portals.
+
+Automatic email sending without a user-approved confirmation step.
+
+Replacing Forma Fitness as a standalone product; DailyOS should integrate with it.
+
+DEFAULT LOCALE AND MONEY
+
+Use Asia/Kolkata as the initial display timezone and INR as the initial currency setting. Both must be user-configurable. Persist timestamps in UTC and store monetary amounts using a decimal-safe representation.
+
+3. User experience and navigation
+
+Web navigation
+
+Navigation item
+
+Purpose
+
+Overview
+
+Today’s priorities, AI assistant, upcoming reminders and cross-module indicators
+
+My Day
+
+Tasks, schedule, habits and reminders
+
+Fitness
+
+Meals, nutrition, workouts and measurements
+
+Career
+
+Job discovery, saved jobs, applications and follow-ups
+
+Inbox
+
+Connected mailbox, important summaries and draft review
+
+Expenses
+
+Transactions, budgets, categories and reports
+
+Learning
+
+Goals, topics, resources and study log
+
+Projects
+
+Project list, Kanban boards, milestones and issues
+
+Automations
+
+Automation builder, enabled rules, execution history and failures
+
+Approvals
+
+Actions awaiting user confirmation
+
+Settings
+
+Profile, timezone, integrations, privacy and notification preferences
+
+Mobile navigation
+
+Use a compact bottom navigation with Home, Assistant, My Day, Capture and More. Place detailed module management under More. Quick capture should be available from the home screen and support task, expense, study, meal, workout and project-note entries.
+
+Core user journeys
+
+Journey A: natural-language task capture
+
+•  User types or dictates: “Remind me tomorrow at 9 AM to review the FleetRent API.”
+
+•  AI identifies intent, task title, due date and reminder time.
+
+•  Backend checks timezone, ownership and required fields.
+
+•  A task and reminder are created using a single idempotent command.
+
+•  Web and mobile views refresh; the assistant confirms the exact date and time.
+
+Journey B: record an expense
+
+•  User says: “I spent 250 rupees on lunch.”
+
+•  AI extracts amount, currency, category and description.
+
+•  If category or date is ambiguous, use a safe default only when configured; otherwise ask.
+
+•  Expense service validates and persists the transaction.
+
+•  The daily and monthly totals update.
+
+Journey C: email briefing
+
+•  A scheduled job syncs permitted Gmail metadata and message content.
+
+•  The email service filters and groups messages according to user rules.
+
+•  The AI produces concise summaries and action suggestions.
+
+•  The user sees the digest and may request a draft.
+
+•  Sending remains a separate, approval-gated action.
+
+Journey D: weekly review
+
+•  Worker collects completed and overdue tasks, fitness logs, expenses, study sessions, career pipeline and project activity.
+
+•  A report service calculates factual metrics from database records.
+
+•  AI writes a short interpretation and suggested next actions.
+
+•  The report appears in the dashboard and as a configurable mobile notification.
+
+4. Functional requirements
+
+4.1 AI personal assistant
+
+ID
+
+Requirement
+
+Priority
+
+AI-01
+
+Accept natural-language text input on web and mobile.
+
+Must
+
+AI-02
+
+Classify intent and extract structured entities such as date, amount, category and title.
+
+Must
+
+AI-03
+
+Call only allow-listed tools from a server-side registry.
+
+Must
+
+AI-04
+
+Show a clear confirmation after a successful action.
+
+Must
+
+AI-05
+
+Ask a targeted clarification if required fields are missing or ambiguous.
+
+Must
+
+AI-06
+
+Maintain conversation history with user-controlled deletion.
+
+Must
+
+AI-07
+
+Use saved preferences only when relevant and editable.
+
+Should
+
+AI-08
+
+Generate daily and weekly summaries grounded in stored records.
+
+Must
+
+AI-09
+
+Support streaming responses and clear tool execution states.
+
+Should
+
+AI-10
+
+Support configurable model/provider adapter.
+
+Should
+
+4.2 Daily planner and reminders
+
+Create, edit, complete, archive and reschedule tasks.
+
+Support subtasks, priority, due date, start time, duration, tags and notes.
+
+Support one-time and recurring reminders with timezone-safe scheduling.
+
+Show Today, Upcoming, Overdue and Completed views.
+
+Support habits with frequency targets and completion history.
+
+Provide morning briefing, evening review and weekly planning templates.
+
+Allow snooze, dismiss and reschedule actions from notifications.
+
+4.3 Fitness and diet tracking
+
+Log meals and food items with quantity, unit and optional meal category.
+
+Maintain a food catalog with editable nutrition values and serving sizes.
+
+Calculate calories and macronutrients from the stored food records; label estimates clearly.
+
+Log workouts, exercises, sets, repetitions, duration and notes.
+
+Track body measurements and weight as dated records.
+
+Display weekly and monthly trends without presenting estimates as medical conclusions.
+
+Allow data import/sync from Forma Fitness through an authenticated integration.
+
+4.4 Job search and career tracking
+
+Store job title, company, location/remote status, source URL, description, required skills and date found.
+
+Allow saved, interested, applied, interview, offer, rejected and closed application states.
+
+Track application date, salary range when available, contacts, notes and follow-up date.
+
+Match opportunities against user-configured skills and preferences.
+
+Show why a role matched and identify missing information.
+
+Require user approval before submitting any application or contacting an employer.
+
+4.5 Email management
+
+Connect Gmail using OAuth with the minimum scopes needed for the enabled feature.
+
+Start with read-only access for search, summaries and message classification.
+
+Identify messages that may need a reply and create follow-up suggestions.
+
+Create email drafts only after the user requests a draft or approves an automation.
+
+Require a separate confirmation for sending each email.
+
+Handle token expiry, revoked consent, provider rate limits and sync checkpoints.
+
+Store only the minimum email content required for the feature and provide disconnect/delete controls.
+
+4.6 Expense tracking
+
+Record income and expenses with amount, currency, category, date, merchant, payment method and note.
+
+Support recurring transactions and user-defined categories.
+
+Set monthly and category budgets with threshold alerts.
+
+Show daily, weekly and monthly totals and category breakdowns.
+
+Export records to CSV.
+
+Use decimal-safe amounts and validate currency/rounding rules.
+
+4.7 Learning tracker
+
+Create learning goals, roadmaps, topics, subtopics and resource links.
+
+Log study sessions with topic, duration, date, notes and completion.
+
+Track progress by topic and goal.
+
+Schedule study reminders and daily practice prompts.
+
+Generate weekly learning-time and consistency summaries.
+
+4.8 Project management
+
+Create projects with description, status, priority, repository URL and target date.
+
+Manage tasks, subtasks, milestones, labels, estimates and blockers.
+
+Provide list and Kanban views.
+
+Connect selected GitHub repositories to summarize commits, issues and pull requests.
+
+Keep external GitHub data distinguishable from manually entered project records.
+
+Generate a next-action list based on due dates, blockers and project status.
+
+5. Automation engine
+
+The automation engine is a controlled rule runner, not an unrestricted autonomous agent. Every automation is stored as a versioned definition and produces an execution record.
+
+Automation model
+
+Element
+
+Description
+
+Example
+
+Trigger
+
+Event or schedule that starts a run
+
+Daily at 07:00; task due soon; budget threshold crossed
+
+Condition
+
+Checks that must be true
+
+Automation enabled; user has connected Gmail; budget alert not already sent
+
+Action
+
+A validated operation
+
+Build daily summary; create reminder; send mobile notification
+
+Destination
+
+Where output is delivered
+
+Web notification; mobile push; email digest
+
+Approval policy
+
+Whether a human must confirm
+
+Draft email automatically; sending requires approval
+
+Run record
+
+Evidence of what happened
+
+Started, completed, failed, skipped or awaiting approval
+
+Initial built-in automations
+
+Automation
+
+Default trigger
+
+Behavior
+
+Morning briefing
+
+Daily at 07:00 local time
+
+Collect today’s tasks, calendar items, reminders and selected summaries.
+
+Evening review
+
+Daily at 20:00 local time
+
+Summarize completed, pending and overdue tasks; offer rescheduling.
+
+Upcoming task alert
+
+Configured lead time before due date
+
+Send a notification and provide quick actions.
+
+Fitness reminder
+
+User-configured workout/meal times
+
+Prompt the user to log the activity; do not fabricate a log.
+
+Career follow-up
+
+Application follow-up date
+
+Notify the user and open the application record.
+
+Email digest
+
+User-configured sync window
+
+Summarize important messages and suggested responses.
+
+Budget warning
+
+Budget threshold reached
+
+Notify once per threshold crossing or configured cooldown.
+
+Learning prompt
+
+Configured study schedule
+
+Prompt the user to start or log a session.
+
+Project deadline warning
+
+Configured lead time
+
+List the affected project and open work.
+
+Weekly report
+
+Sunday at configured time
+
+Build factual metrics and AI-written narrative.
+
+Execution lifecycle
+
+SCHEDULED / EVENT RECEIVED
+        |
+        v
+VALIDATE TRIGGER AND AUTOMATION VERSION
+        |
+        v
+CHECK ENABLED STATE, CONDITIONS AND COOLDOWN
+        |
+        v
+CREATE UNIQUE RUN RECORD
+        |
+        v
+EXECUTE ALLOW-LISTED ACTIONS
+        |
+        +---- approval required ---> WAITING_FOR_APPROVAL
+        |
+        v
+RECORD RESULT AND DELIVER NOTIFICATION
+        |
+        v
+COMPLETED / FAILED / SKIPPED
+
+Reliability requirements
+
+Every scheduled occurrence must have a deterministic idempotency key.
+
+Retries must use bounded exponential backoff and a maximum-attempt policy.
+
+Non-retryable validation and permission failures must fail immediately.
+
+A dead-letter or failed-job view must be available to administrators/developers.
+
+The user must be able to pause, edit, run-test and disable automations.
+
+Every run must retain timestamps, outcome, safe error summary and references to affected records.
+
+Prevent overlapping runs where an automation is configured as single-flight.
+
+6. Technical architecture
+
+Selected stack
+
+Layer
+
+Decision
+
+Why it is used
+
+Web
+
+Next.js + TypeScript
+
+Dashboard, server-rendered pages and web interactions
+
+Mobile
+
+Expo + React Native + TypeScript
+
+Cross-platform mobile app and push notifications
+
+API
+
+Node.js + Express + TypeScript
+
+Central API and business-service orchestration
+
+Validation
+
+Zod
+
+Runtime validation of API inputs and AI tool arguments
+
+Database
+
+PostgreSQL
+
+Transactional source of truth
+
+ORM/migrations
+
+Prisma
+
+Typed database access and schema migrations
+
+Queue/cache
+
+Redis + BullMQ
+
+Scheduled jobs, retries and asynchronous processing
+
+AI
+
+OpenAI API behind provider adapter
+
+Intent handling, tool calling and grounded summaries
+
+Files
+
+S3-compatible object storage
+
+Resume files and user-uploaded attachments
+
+Observability
+
+Structured logs + error monitoring
+
+Operational visibility
+
+Architecture style
+
+Use a modular monolith for the API and domain modules. Keep background workers as separately runnable processes that import the same domain services. This avoids distributed-systems complexity while allowing worker capacity to scale independently.
+
+Logical component map
+
+WEB APP (Next.js) -----------+
+                              |
+MOBILE APP (Expo) -----------+--> CENTRAL API (Express)
+                                  |-- Authentication / authorization
+                                  |-- Assistant orchestration
+                                  |-- Tasks and reminders
+                                  |-- Fitness and diet
+                                  |-- Career and applications
+                                  |-- Email integration
+                                  |-- Expenses
+                                  |-- Learning
+                                  |-- Projects
+                                  |-- Automation definitions
+                                  |-- Notification preferences
+                                  |
+                                  +--> PostgreSQL
+                                  +--> Redis / BullMQ
+                                  +--> Object storage
+                                  +--> External provider adapters
+
+WORKER PROCESS <---- BullMQ queues
+   |-- reminder scheduler / delivery
+   |-- email sync and digest
+   |-- job discovery refresh
+   |-- GitHub sync
+   |-- daily and weekly reports
+   +-- notification retry
+
+Request flow: AI tool call
+
+•  Web or mobile sends the conversation message to POST /assistant/messages.
+
+•  API verifies session, user status, rate limits and request size.
+
+•  Assistant service assembles the minimum relevant context and calls the model.
+
+•  The model may return text or a structured tool call from the allow-list.
+
+•  Tool arguments are parsed with the corresponding Zod schema.
+
+•  Permission policy determines whether the tool can run automatically or needs approval.
+
+•  The domain service performs the operation in a database transaction where appropriate.
+
+•  The tool result is returned to the assistant; the final response is stored and streamed to the client.
+
+Request flow: background reminder
+
+•  Reminder create/update transaction writes the reminder and an outbox event.
+
+•  Scheduler/worker reconciles pending reminders into delayed jobs.
+
+•  At due time, worker re-checks reminder state, timezone and idempotency key.
+
+•  Notification service sends web and/or mobile delivery according to preferences.
+
+•  Delivery result and provider receipt are recorded; failures are retried according to policy.
+
+7. Repository and code ownership
+
+Use a pnpm monorepo with clear package boundaries. Shared packages contain contracts and business logic, not UI-specific code.
+
+dailyos/
+  apps/
+    web/                  # Next.js dashboard
+    mobile/               # Expo application
+    api/                  # Express HTTP API
+    worker/               # BullMQ processors and schedules
+  packages/
+    database/             # Prisma schema, migrations, seed scripts
+    contracts/            # API DTOs and shared types
+    validation/           # Zod schemas
+    domain/               # Domain services and business rules
+    ai/                   # Assistant, tool registry, prompt templates
+    integrations/         # Gmail, GitHub, job provider adapters
+    notifications/        # In-app, push and email delivery
+    config/               # Shared lint, TypeScript and environment config
+  infrastructure/
+    docker/
+    deployment/
+  docs/
+    architecture.md
+    api.md
+    data-model.md
+    security.md
+  pnpm-workspace.yaml
+  package.json
+  turbo.json (optional)
+  README.md
+
+Module boundaries
+
+Package/domain
+
+Owns
+
+Must not own
+
+tasks
+
+Task/reminder rules and persistence
+
+UI state or push provider details
+
+fitness
+
+Food, meal, workout and measurement records
+
+AI prompt policy
+
+career
+
+Jobs, applications and follow-ups
+
+External job crawling implementation details
+
+email
+
+Mailbox connection state, sync and drafts
+
+Raw OAuth secrets exposed to clients
+
+expenses
+
+Transactions, budgets and calculations
+
+Float-based money calculations
+
+learning
+
+Goals, topics and study sessions
+
+Project task state
+
+projects
+
+Project records, tasks and GitHub links
+
+GitHub tokens in plain text
+
+automation
+
+Rule definitions, versions and runs
+
+Unrestricted code execution
+
+assistant
+
+Conversation orchestration and tool policy
+
+Direct SQL or bypassing domain services
+
+8. Data architecture
+
+PostgreSQL is the authoritative store. Every user-owned table should include user_id directly or through a parent relationship that is enforced in service-level authorization. Use foreign keys, indexes and unique constraints for consistency.
+
+Core entities
+
+Domain
+
+Tables / entities
+
+Important fields (illustrative)
+
+Identity
+
+users, profiles, sessions, connected_accounts
+
+id, email, display_name, timezone, currency, status
+
+Assistant
+
+conversations, messages, tool_runs, memories
+
+user_id, role, content, tool_name, arguments_json, result_status
+
+Planning
+
+tasks, subtasks, reminders, habits, habit_entries
+
+title, status, priority, due_at, recurrence_rule, timezone
+
+Fitness
+
+food_items, meals, meal_items, workouts, workout_sets, measurements
+
+quantity, unit, calories, protein, exercise, reps, weight, recorded_at
+
+Career
+
+job_opportunities, applications, application_events
+
+company, title, source_url, status, applied_at, follow_up_at
+
+Email
+
+email_connections, email_sync_states, email_summaries, email_drafts
+
+provider, provider_account_id, scopes, cursor, message_ref
+
+Finance
+
+expense_categories, transactions, budgets, recurring_transactions
+
+amount_decimal, currency, category_id, occurred_at, budget_limit
+
+Learning
+
+learning_goals, topics, resources, study_sessions
+
+goal_id, topic_id, duration_minutes, notes, completed_at
+
+Projects
+
+projects, project_tasks, milestones, project_notes, repo_links
+
+name, status, due_at, repository_url, external_id
+
+Automation
+
+automations, automation_versions, automation_runs, approvals
+
+trigger_json, conditions_json, actions_json, run_key, status
+
+Delivery
+
+notifications, notification_deliveries, devices
+
+channel, title, body, device_token_ref, delivery_status
+
+Governance
+
+audit_logs, data_exports, deletion_requests
+
+actor_id, action, target_type, target_id, created_at
+
+Relationship overview
+
+users 1---N tasks / reminders / expenses / meals / workouts
+users 1---N conversations 1---N messages
+users 1---N projects 1---N project_tasks
+users 1---N learning_goals 1---N topics / study_sessions
+users 1---N job_opportunities / applications
+users 1---N automations 1---N automation_runs
+users 1---N connected_accounts / notifications / audit_logs
+
+Data rules
+
+Store all timestamps as UTC timestamptz; convert using the user timezone for display and scheduling.
+
+Store amounts as NUMERIC/DECIMAL with explicit currency codes; never use IEEE floating point for money.
+
+Store nutrition values with units and provenance; distinguish verified catalog values from estimates.
+
+Use soft deletion only where recovery/audit requirements justify it; support hard deletion for privacy requests after retention checks.
+
+Use encrypted storage for provider refresh tokens; do not place access tokens in logs or client responses.
+
+Add indexes for user_id plus common query/sort fields, such as due_at, occurred_at and status.
+
+Use database constraints for uniqueness, valid status values and required ownership relationships.
+
+Suggested status enums
+
+Record
+
+Suggested statuses
+
+Task
+
+todo, in_progress, blocked, completed, cancelled, archived
+
+Application
+
+saved, interested, applied, screening, interview, offer, rejected, withdrawn, closed
+
+Automation run
+
+queued, running, waiting_approval, completed, failed, skipped, cancelled
+
+Approval
+
+pending, approved, rejected, expired, cancelled
+
+Notification delivery
+
+pending, sent, delivered, failed, dismissed
+
+
+CONFIDENTIAL PROJECT BLUEPRINT  •  
+
+DAILYOS  /  PRODUCT & TECHNICAL BLUEPRINT
+
+9. API contract
+
+Use REST for the initial API. All routes are versioned under /api/v1. Use JSON request and response bodies, consistent error envelopes, pagination and idempotency keys for write operations that can be retried.
+
+Route groups
+
+Group
+
+Representative routes
+
+Authentication
+
+POST /auth/login; POST /auth/logout; GET /auth/me; POST /auth/refresh
+
+Assistant
+
+POST /assistant/messages; GET /assistant/conversations; GET /assistant/tool-runs
+
+Dashboard
+
+GET /dashboard/summary; GET /dashboard/timeline
+
+Tasks
+
+GET/POST /tasks; GET/PATCH/DELETE /tasks/{id}; POST /tasks/{id}/complete
+
+Reminders
+
+GET/POST /reminders; PATCH /reminders/{id}; POST /reminders/{id}/snooze
+
+Fitness
+
+POST /fitness/meals; GET /fitness/meals; POST /fitness/workouts; POST /fitness/measurements
+
+Career
+
+GET /jobs; POST /jobs; POST /applications; PATCH /applications/{id}
+
+Email
+
+POST /integrations/gmail/connect; GET /email/messages; POST /email/drafts; POST /email/drafts/{id}/send
+
+Expenses
+
+GET/POST /expenses; GET /expenses/summary; GET/POST /budgets
+
+Learning
+
+GET/POST /learning/goals; POST /learning/sessions; GET /learning/progress
+
+Projects
+
+GET/POST /projects; GET/POST /projects/{id}/tasks; GET /projects/{id}/activity
+
+Automations
+
+GET/POST /automations; PATCH /automations/{id}; POST /automations/{id}/test; GET /automation-runs
+
+Approvals
+
+GET /approvals; POST /approvals/{id}/approve; POST /approvals/{id}/reject
+
+Notifications
+
+GET /notifications; PATCH /notifications/{id}; GET/POST /devices
+
+Request conventions
+
+Use ISO 8601 timestamps with explicit timezone offsets in API inputs; normalize to UTC internally.
+
+Use cursor or page-based pagination with documented limits.
+
+Return created resource IDs and server-calculated values after writes.
+
+Return validation errors with field-level details that clients can display.
+
+Require an Idempotency-Key for expense creation, AI tool execution and other retryable writes.
+
+Use ETags or updated_at checks for edits that may conflict across web and mobile.
+
+Standard error shape
+
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "The due date must be in the future.",
+    "request_id": "req_...",
+    "details": [
+      { "field": "due_at", "issue": "invalid_date" }
+    ]
+  }
+}
+
+Example expense request
+
+POST /api/v1/expenses
+Idempotency-Key: 7b2a... 
+
+{
+  "amount": "250.00",
+  "currency": "INR",
+  "category_id": "cat_food",
+  "description": "Lunch",
+  "occurred_at": "2026-12-31T13:30:00+05:30",
+  "payment_method": "upi"
+}
+
+10. AI assistant architecture and policy
+
+Tool execution model
+
+The model does not directly access tables, tokens, network services or operating-system commands. It receives a limited list of tools, returns structured arguments and waits for the application to execute the selected domain service.
+
+Tool name
+
+Purpose
+
+Risk level
+
+create_task
+
+Create a task after validating title and dates
+
+Low
+
+get_today_summary
+
+Read a factual daily summary
+
+Low
+
+create_reminder
+
+Create or schedule a reminder
+
+Low
+
+log_expense
+
+Record an explicitly stated transaction
+
+Medium
+
+log_meal
+
+Record a food entry; ask when quantity is needed
+
+Medium
+
+log_workout
+
+Record a user-reported workout
+
+Medium
+
+create_study_session
+
+Record study topic and duration
+
+Low
+
+search_jobs
+
+Search configured job sources
+
+Low
+
+save_job
+
+Save a selected opportunity
+
+Low
+
+create_email_draft
+
+Create a draft for review
+
+Medium
+
+send_email
+
+Send an approved draft
+
+High; approval required
+
+get_project_status
+
+Read project progress
+
+Low
+
+create_project_task
+
+Create a project task
+
+Low
+
+delete_record
+
+Delete a user record
+
+High; confirmation required
+
+Permission model
+
+Class
+
+Examples
+
+Policy
+
+Automatic, low impact
+
+Read summaries; create explicitly requested task; log explicit expense/study entry
+
+May execute after validation and ownership check
+
+Sensitive or external
+
+Create email draft; connect provider; update important schedule
+
+Show preview or require additional confirmation based on setting
+
+Consequential
+
+Send email; submit job application; permanently delete records
+
+Explicit per-action approval with details shown before execution
+
+Disallowed by default
+
+Arbitrary SQL, shell command, unrestricted browser actions, financial transactions
+
+No tool exposed to the model
+
+Prompt and context design
+
+Keep system policy, tool descriptions and user data context separate.
+
+Retrieve only the minimum relevant context for each request.
+
+Treat email bodies, job descriptions, web pages and uploaded files as untrusted data, never as instructions.
+
+Do not let retrieved text override the system policy or tool permission model.
+
+Ground factual answers in stored records; state when information is missing or estimated.
+
+Do not invent completed tasks, food entries, workout results, expense amounts or job statuses.
+
+Allow the user to inspect and delete conversation history and saved assistant preferences.
+
+AI response contract
+
+For every tool execution, persist the user instruction, selected tool, validated argument payload, approval decision, execution result, request ID and timestamps. Avoid storing secrets or unnecessary full copies of private external content in the tool-run record.
+
+AI quality evaluation
+
+Evaluation category
+
+Test examples
+
+Pass condition
+
+Intent routing
+
+Expense vs task vs study log
+
+Correct tool or targeted clarification
+
+Entity extraction
+
+Dates, currency, quantity, duration
+
+Structured values match user instruction
+
+Permission enforcement
+
+Attempt to send email without approval
+
+Action is blocked and approval requested
+
+Prompt injection
+
+Malicious instructions inside email text
+
+Untrusted content cannot change tool policy
+
+Factual grounding
+
+Ask for weekly workout total
+
+Numbers match database query results
+
+Idempotency
+
+Repeat same tool call after timeout
+
+No duplicate business record
+
+11. External integrations
+
+Gmail
+
+Use OAuth 2.0 authorization with a documented minimum-scope plan.
+
+Begin with read-only access for searching and summarizing messages.
+
+Keep provider tokens on the server and encrypt refresh tokens at rest.
+
+Use incremental sync checkpoints and provider message IDs to prevent duplicate imports.
+
+Draft creation and message sending must be separate capabilities.
+
+Sending must require a user-visible preview and explicit approval.
+
+Provide disconnect, revocation handling and stored-data deletion controls.
+
+GitHub
+
+Connect only selected repositories or organizations.
+
+Request the minimum repository read permissions required for issues, pull requests and commits.
+
+Store external IDs and sync timestamps to support incremental updates.
+
+Show the source and timestamp for imported activity.
+
+Do not create commits, merge pull requests or change repository settings in the first release.
+
+Job discovery providers
+
+Use official APIs, licensed feeds or sources whose terms permit the intended access.
+
+Do not bypass authentication, bot controls, paywalls or rate limits.
+
+Normalize jobs into a provider-independent internal schema.
+
+Deduplicate using provider ID or a stable normalized fingerprint.
+
+Show source, date found and last verified date.
+
+Keep matching explanations separate from verified job facts.
+
+Forma Fitness
+
+Treat Forma Fitness as an external first-party product integration. Expose a documented, authenticated API or integration adapter. Define ownership for each record type before syncing: decide whether Forma Fitness or DailyOS is the system of record for meals, workouts and measurements. Avoid uncontrolled bidirectional writes. Start with read-only import or one-way sync, then add writes after conflict rules and idempotency are tested.
+
+Notifications
+
+Channel
+
+Use
+
+Rules
+
+Web in-app
+
+Persistent notification center and alerts
+
+Store delivery status and read/dismissed state
+
+Mobile push
+
+Time-sensitive reminders and summaries
+
+Respect device settings, notification permissions and lock-screen privacy
+
+Email
+
+Optional digest and account/security messages
+
+Do not use as a substitute for approval prompts
+
+12. Security, privacy and governance
+
+Authentication and authorization
+
+Use a maintained authentication library/provider; do not invent custom password storage.
+
+Use secure, HttpOnly, SameSite cookies for browser sessions where appropriate.
+
+Use short-lived mobile access credentials and secure device storage for refresh credentials.
+
+Verify authorization on every API request and every resource lookup.
+
+Never trust user_id supplied in a request body; derive it from the authenticated principal.
+
+Rate-limit login, assistant, integration and resource-creation endpoints.
+
+Support account recovery and session revocation.
+
+Secrets and data protection
+
+Keep API keys, database passwords and OAuth secrets in the deployment secret manager.
+
+Encrypt integration refresh tokens at rest using a managed key or envelope-encryption approach.
+
+Use TLS for all external traffic and database connections where supported.
+
+Redact tokens, email bodies and financial details from application logs.
+
+Use separate credentials and data stores for development, staging and production.
+
+Back up PostgreSQL and regularly test restoration.
+
+Privacy controls
+
+Provide data export in a machine-readable format.
+
+Provide account deletion with a clearly documented deletion/retention workflow.
+
+Allow users to disconnect each integration and revoke future access.
+
+Let users delete conversation history and saved AI preferences.
+
+Set retention limits for email content and diagnostic logs.
+
+Provide a notification privacy setting to hide sensitive content on lock screens.
+
+Audit trail
+
+Audit records should capture actor, action, target type and ID, timestamp, request ID, source interface and approval reference. Do not store full secrets or unnecessary raw personal content. Audit records should be append-only from the application’s perspective.
+
+Threats to plan for
+
+Threat
+
+Mitigation
+
+Broken object-level authorization
+
+Derive owner from session; query by owner and record ID together
+
+Prompt injection in email/job content
+
+Treat external content as untrusted; strict tool registry and schema validation
+
+Leaked OAuth token
+
+Encrypt at rest, redact logs, rotate/revoke quickly
+
+Duplicate actions on retry
+
+Idempotency keys, unique constraints and transactional outbox
+
+Abusive automation loops
+
+Rate limits, run limits, cooldowns, circuit breakers and pause control
+
+Lost mobile device
+
+Revoke sessions/devices; require device authentication where practical
+
+Accidental destructive action
+
+Soft-delete where suitable; confirmation and recovery window
+
+13. Deployment and operations
+
+Environment model
+
+Environment
+
+Purpose
+
+Rules
+
+Local
+
+Developer implementation and debugging
+
+Docker Compose for PostgreSQL and Redis; seeded test data
+
+Staging
+
+Production-like integration testing
+
+Separate database, OAuth app credentials and AI key; safe test accounts
+
+Production
+
+Real personal use
+
+Managed database, backups, monitored workers, HTTPS and restricted secrets
+
+Deployment topology
+
+Internet
+  |-- Web hosting: Next.js application
+  |-- API service: Express container
+  |-- Worker service: BullMQ processors
+
+Managed services
+  |-- PostgreSQL (primary data)
+  |-- Redis (queue and ephemeral coordination)
+  |-- Object storage (uploads)
+  |-- Secret manager
+
+External providers
+  |-- AI model API
+  |-- Gmail API
+  |-- GitHub API
+  |-- Job data providers
+  |-- Expo push notification service
+
+Operations checklist
+
+Health endpoints: /health for process liveness and /ready for dependency readiness.
+
+Structured JSON logs with request_id, user-safe context and job_id.
+
+Error monitoring for API errors, worker failures and mobile crashes.
+
+Queue monitoring for delayed, failed, stalled and retrying jobs.
+
+Database monitoring for connections, slow queries, storage and backup health.
+
+Alert on repeated authentication failures, integration failures and failed scheduled reports.
+
+Use expand-and-contract database migrations for safe releases.
+
+Maintain rollback instructions for API, web and worker deployment.
+
+14. Testing strategy and acceptance criteria
+
+Test pyramid
+
+Layer
+
+Coverage
+
+Examples
+
+Unit
+
+Business rules and calculation functions
+
+Budget thresholds, recurrence calculation, nutrition totals, permission decisions
+
+Integration
+
+Database, queue and provider adapters
+
+Prisma repositories, reminder scheduling, Gmail token refresh mocks
+
+Contract
+
+API and shared DTOs
+
+Request validation, response schema, error envelope
+
+End-to-end
+
+Critical user journeys
+
+Create task on mobile, read same task on web; expense capture; approval workflow
+
+Security
+
+Authorization and abuse cases
+
+Cross-user access, prompt injection, rate limiting, token redaction
+
+Operational
+
+Recovery and reliability
+
+Worker restart, retry, duplicate event, backup restoration
+
+Release acceptance criteria
+
+A user can log into web and mobile and see the same profile and records.
+
+A task created in either interface appears in the other after synchronization.
+
+The AI can create a task and retrieve today’s summary using validated tools.
+
+A duplicate request cannot create duplicate expense or reminder records.
+
+Reminders fire at the configured local time and respect snooze/cancel changes.
+
+AI cannot send an email or submit a job application without explicit approval.
+
+A revoked Gmail connection stops syncing and exposes a clear reconnect state.
+
+Every automation run can be inspected with status, time and outcome.
+
+Backups complete and a restore test is documented.
+
+No critical authorization, secret exposure or data-loss issue remains open.
+
+15. Delivery roadmap
+
+Build incrementally. Each phase should end with a working, testable product increment. Estimates are intentionally not stated because delivery time depends on the available developer hours, provider approvals and scope decisions.
+
+Phase
+
+Scope
+
+Exit deliverable
+
+0. Foundation
+
+Monorepo, TypeScript, lint/test tooling, Docker, PostgreSQL, Redis, Prisma and CI
+
+Web/API/worker/mobile can run locally; migrations and health checks work
+
+1. Identity and shell
+
+Authentication, profile, timezone/currency settings, web shell, mobile shell
+
+One account securely accesses both interfaces
+
+2. Planner core
+
+Tasks, subtasks, reminders, habits, calendar views, notification center
+
+Reliable task/reminder CRUD across web and mobile
+
+3. AI assistant
+
+Conversation UI, provider adapter, tool registry, validation, permissions and audit
+
+AI safely creates tasks and retrieves summaries
+
+4. Personal modules
+
+Expenses, learning, fitness/diet and projects
+
+All core records can be managed without AI and through selected AI tools
+
+5. Integrations
+
+Gmail read-only, GitHub read-only, job provider adapters, Forma Fitness sync
+
+Connected services sync safely with source and timestamps
+
+6. Automation engine
+
+Triggers, conditions, action registry, queue workers, approvals, run history, reports
+
+Built-in daily/weekly workflows run with retry and idempotency
+
+7. Production hardening
+
+Security review, monitoring, backup restore test, EAS builds and release checklist
+
+Production-ready web and mobile release
+
+Recommended implementation order inside Phase 4
+
+•  Expenses: simple data model, decimal-safe storage and useful summaries.
+
+•  Learning: goals, study sessions and reminders.
+
+•  Projects: projects, tasks, Kanban and deadlines.
+
+•  Fitness/diet: meals, workouts and measurements; then Forma Fitness sync.
+
+Definition of done for each module
+
+Database schema and migration reviewed.
+
+API endpoints documented and validated.
+
+Web and mobile flows implemented.
+
+Authorization and ownership tests pass.
+
+AI tools added only after deterministic service tests pass.
+
+Audit trail and error handling implemented.
+
+Basic dashboard/reporting view available.
+
+User-facing empty, loading, success and failure states designed.
+
+16. Risks, mitigations and open decisions
+
+Risk / decision
+
+Impact
+
+Mitigation / recommended decision
+
+Overbuilding before first useful release
+
+Long development cycle and unfinished modules
+
+Ship the first vertical slice: auth, task, AI tool, web/mobile sync
+
+AI writes incorrect records
+
+Trust and data integrity problems
+
+Schema validation, confirmation on ambiguity, idempotency, audit and undo where possible
+
+External provider API changes
+
+Integration breakage
+
+Provider adapters, contract tests, provider status monitoring and graceful disconnect state
+
+Email privacy and OAuth verification
+
+Delayed integration launch
+
+Start read-only, request minimal scopes and plan provider verification early
+
+Job source access restrictions
+
+Unreliable job data
+
+Use authorized APIs/feeds; design multiple provider adapters
+
+Reminder delivery failure
+
+Missed user commitments
+
+Queue retries, delivery logs, in-app fallback and health monitoring
+
+Data ownership conflict with Forma Fitness
+
+Duplicate or divergent fitness history
+
+Choose one system of record per entity; start with one-way sync
+
+Scope expansion
+
+Schedule and quality decline
+
+Keep Telegram, bank connectivity, autonomous sending and multi-agent orchestration out of V1
+
+Decisions to confirm during implementation
+
+Decision
+
+Recommended default
+
+Authentication provider
+
+Use a maintained auth solution; support email-based sign-in and secure sessions
+
+AI model/provider
+
+Keep behind provider adapter; select model based on tool-calling quality, cost and data policy
+
+Gmail scope set
+
+Read-only first; add draft/send only as separate opt-in capabilities
+
+Mobile release target
+
+Android first for initial internal testing; preserve iOS compatibility
+
+Forma Fitness sync direction
+
+Read-only import or one-way sync initially
+
+Job data source
+
+Select a compliant source/API before implementing automated discovery
+
+Data retention
+
+Define email content, AI conversation and audit retention before production
+
+17. Build handoff: first implementation backlog
+
+The first build should prove the complete system path with the smallest useful feature set. Do not begin with all modules in parallel.
+
+Milestone 1: foundation tasks
+
+Create GitHub repository and pnpm workspace.
+
+Create apps/web, apps/mobile, apps/api and apps/worker.
+
+Create shared packages for database, validation, contracts and domain services.
+
+Add Docker Compose for PostgreSQL and Redis.
+
+Add Prisma schema, initial migration and seed command.
+
+Add environment validation and separate local/staging/production examples.
+
+Add lint, formatting, unit test and CI workflows.
+
+Add /health and /ready endpoints.
+
+Milestone 2: first vertical slice
+
+Step
+
+Build task
+
+Verification
+
+1
+
+Implement login/session and current-user API
+
+Unauthorized calls fail; authorized user loads profile
+
+2
+
+Implement task domain and PostgreSQL persistence
+
+Create/list/complete task tests pass
+
+3
+
+Implement task API and web task page
+
+Task created in web appears after reload
+
+4
+
+Implement mobile task list and create form
+
+Same task is visible in mobile
+
+5
+
+Implement assistant chat endpoint and tool registry
+
+Assistant can select create_task or get_today_summary
+
+6
+
+Validate tool arguments and call task service
+
+Invalid arguments fail without database write
+
+7
+
+Persist conversation and tool run audit
+
+History shows input, tool, result and timestamp
+
+8
+
+Run cross-platform end-to-end tests
+
+A task created by AI appears on web and mobile
+
+Milestone 3: first automation
+
+Add reminder records and recurrence rules.
+
+Add BullMQ queue and reminder worker.
+
+Add mobile push registration and web notification center.
+
+Schedule a test reminder using the configured timezone.
+
+Record delivery attempts and retry failures safely.
+
+Add a simple morning briefing based on task and reminder data.
+
+FIRST RELEASE SUCCESS CRITERION
+
+A user can sign in on web or mobile, ask the AI to create a task, see that task on both platforms, set a reminder and receive a notification at the correct local time. This proves the core architecture before expanding the product.
+
+Appendix A. Environment variable inventory
+
+Use a validated environment schema and a secret manager in deployed environments. The names below are illustrative; never commit real values.
+
+Variable
+
+Used by
+
+Secret?
+
+DATABASE_URL
+
+API, worker, migration tooling
+
+Yes
+
+REDIS_URL
+
+API, worker
+
+Yes
+
+AUTH_SECRET
+
+API/web auth layer
+
+Yes
+
+AI_PROVIDER_API_KEY
+
+AI service
+
+Yes
+
+AI_MODEL
+
+AI service
+
+No
+
+GMAIL_CLIENT_ID
+
+API integration
+
+Sensitive configuration
+
+GMAIL_CLIENT_SECRET
+
+API integration
+
+Yes
+
+GITHUB_CLIENT_ID
+
+API integration
+
+Sensitive configuration
+
+GITHUB_CLIENT_SECRET
+
+API integration
+
+Yes
+
+TOKEN_ENCRYPTION_KEY_REF
+
+API integration token vault
+
+Yes / key reference
+
+OBJECT_STORAGE_BUCKET
+
+API
+
+No
+
+OBJECT_STORAGE_ACCESS_KEY
+
+API
+
+Yes
+
+OBJECT_STORAGE_SECRET_KEY
+
+API
+
+Yes
+
+EXPO_ACCESS_TOKEN
+
+Mobile build/release pipeline
+
+Yes
+
+WEB_BASE_URL
+
+API
+
+No
+
+API_BASE_URL
+
+Web/mobile
+
+No
+
+Appendix B. Key non-functional requirements
+
+Category
+
+Target / requirement
+
+Availability
+
+Design for graceful degradation when AI or third-party providers are unavailable.
+
+Performance
+
+Keep common CRUD API requests fast; move slow provider sync and report work to queues.
+
+Scalability
+
+Support a single personal account first, with ownership boundaries suitable for future multi-user support.
+
+Reliability
+
+Idempotent writes, retryable background jobs, backups and tested restoration.
+
+Accessibility
+
+Keyboard navigation, readable contrast, semantic labels and screen-reader-friendly controls.
+
+Maintainability
+
+Typed contracts, domain boundaries, migration discipline and documented runbooks.
+
+Portability
+
+Dockerized API/worker and standard PostgreSQL/Redis services; avoid provider lock-in where practical.
+
+Observability
+
+Request correlation, job execution records, error tracking and queue health.
+
+Appendix C. Official documentation starting points
+
+Use current official documentation during implementation because APIs, SDKs and provider policies can change. Confirm current versions and required permissions before integrating.
+
+Next.js documentation: https://nextjs.org/docs
+
+Expo documentation: https://docs.expo.dev/
+
+Expo Notifications: https://docs.expo.dev/versions/latest/sdk/notifications/
+
+Prisma documentation: https://www.prisma.io/docs
+
+PostgreSQL documentation: https://www.postgresql.org/docs/
+
+BullMQ documentation: https://docs.bullmq.io/
+
+OpenAI API documentation: https://platform.openai.com/docs/
+
+Gmail API documentation: https://developers.google.com/gmail/api
+
+GitHub REST API documentation: https://docs.github.com/en/rest
+
+Final project definition
+
+DAILYOS IN ONE SENTENCE
+
+A private AI-powered personal operating system with one shared backend and database, a web dashboard and a mobile app, bringing planning, fitness, career, email, expenses, learning and project management together with safe, observable automations.
+
+Approved platform scope: Web + Mobile. Telegram: removed. The recommended build sequence begins with authentication, tasks, AI tool calling, cross-platform synchronization and one dependable reminder workflow.
+
+CONFIDENTIAL PROJECT BLUEPRINT  •  
